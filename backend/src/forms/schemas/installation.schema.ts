@@ -1,0 +1,85 @@
+export const InstallationFormSchema = {
+  type: 'INSTALLATION',
+  title: 'Service Acceptance Form',
+  description: 'Service Acceptance Form new-updated with Record Number',
+  fields: [
+    {
+      id: 'siteDetails',
+      type: 'group',
+      label: 'Site Details',
+      fields: [
+        { id: 'siteId', label: 'Site ID', type: 'text', required: true },
+        { id: 'siteName', label: 'Site Name', type: 'text', required: true },
+        { id: 'date', label: 'Date', type: 'date', required: true },
+        { id: 'region', label: 'Region', type: 'text', required: true },
+      ],
+    },
+    {
+      id: 'installationDetails',
+      type: 'group',
+      label: 'Installation Details',
+      fields: [
+        { id: 'equipmentType', label: 'Equipment Type', type: 'select', options: ['Microwave', 'Fiber', 'LTE', 'VSAT'], required: true },
+        { id: 'serialNumber', label: 'Serial Number', type: 'text', required: true },
+        { id: 'oduSerial', label: 'ODU Serial Number', type: 'text' },
+        { id: 'iduSerial', label: 'IDU Serial Number', type: 'text' },
+      ],
+    },
+    {
+      id: 'technicalParameters',
+      type: 'group',
+      label: 'Technical Parameters',
+      fields: [
+        { id: 'rssi', label: 'RSSI (dBm)', type: 'number', required: true },
+        { id: 'azimuth', label: 'Azimuth', type: 'number' },
+        { id: 'elevation', label: 'Elevation', type: 'number' },
+        { id: 'cablingLength', label: 'Cabling Length (m)', type: 'number' },
+      ],
+    },
+    {
+      id: 'checklist',
+      type: 'checklist',
+      label: 'Installation Checklist',
+      items: [
+        'Site access confirmed',
+        'Equipment mounted securely',
+        'Cabling routed and secured',
+        'Power supply verified',
+        'Grounding/Earthing connected',
+        'Labels applied',
+        'Site cleaned',
+      ],
+    },
+    {
+      id: 'photos',
+      label: 'Installation Photos',
+      type: 'file',
+      required: true,
+      accept: 'image/*',
+      multiple: true,
+      minFiles: 4,
+      maxFiles: 10,
+      description: 'Upload photos of: ODU, IDU, Power, Grounding, Overall Site',
+    },
+    {
+      id: 'customerAcceptance',
+      type: 'group',
+      label: 'Customer Acceptance',
+      description: 'I hereby certify that the installation has been completed satisfactorily.',
+      fields: [
+        { id: 'customerName', label: 'Customer Name', type: 'text', required: true },
+        { id: 'customerSignature', label: 'Customer Signature', type: 'signature', required: true },
+        { id: 'date', label: 'Date', type: 'date', required: true },
+      ],
+    },
+    {
+      id: 'engineerSignoff',
+      type: 'group',
+      label: 'Engineer Sign-off',
+      fields: [
+        { id: 'engineerName', label: 'Engineer Name', type: 'text', required: true },
+        { id: 'engineerSignature', label: 'Engineer Signature', type: 'signature', required: true },
+      ],
+    },
+  ],
+};

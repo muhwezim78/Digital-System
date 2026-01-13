@@ -1,0 +1,430 @@
+================================================================================
+DIGITAL FIELD OPERATIONS SYSTEM - API ENDPOINTS
+================================================================================
+Base URL: http://localhost:3000
+API Documentation: http://localhost:3000/api (Swagger UI)
+
+================================================================================
+1. AUTHENTICATION MODULE (/auth)
+================================================================================
+
+POST   /auth/register
+       Description: Register a new user
+       Auth: None
+       Body: {
+         "email": "user@example.com",
+         "password": "password123",
+         "fullName": "John Doe",
+         "phone": "0700123456",
+         "role": "ENGINEER"
+       }
+       Response: { "accessToken": "...", "user": {...} }
+
+POST   /auth/login
+       Description: Login and get JWT token
+       Auth: None
+       Body: {
+         "email": "user@example.com",
+         "password": "password123"
+       }
+       Response: { "accessToken": "...", "user": {...} }
+
+================================================================================
+2. HEALTH CHECK
+================================================================================
+
+GET    /health
+       Description: Check API status
+       Auth: None
+       Response: { "status": "ok" }
+
+================================================================================
+3. TASKS MODULE (/tasks)
+================================================================================
+
+GET    /tasks
+       Description: List all tasks with optional filters
+       Auth: Required (JWT)
+       Roles: All
+       Query Params: 
+         - status: TaskStatus (NEW, ASSIGNED, IN_PROGRESS, SUBMITTED, APPROVED, PAID, CLOSED, REJECTED)
+         - assignedToId: UUID
+         - type: TaskType (INSTALLATION, TROUBLESHOOT, RETRIEVAL, EHS)
+       Response: Task[]
+
+POST   /tasks
+       Description: Create a new task
+       Auth: Required (JWT)
+       Roles: ADMIN, SUPERVISOR
+       Body: {
+         "title": "Install Fiber at Site A",
+         "description": "Installation task",
+         "type": "INSTALLATION",
+         "assignedToId": "uuid-of-engineer",
+         "locationLat": 0.3476,
+         "locationLng": 32.5825,
+         "earningPotential": 50000,
+         "scheduledAt": "2025-12-05T10:00:00Z"
+       }
+       Response: Task
+
+GET    /tasks/:id
+       Description: Get task details by ID
+       Auth: Required (JWT)
+       Roles: All
+       Response: Task
+
+PATCH  /tasks/:id/status
+       Description: Update task status
+       Auth: Required (JWT)
+       Roles: All
+       Body: {
+         "status": "IN_PROGRESS"
+       }
+       Response: Task
+
+PATCH  /tasks/:id/assign
+       Description: Assign task to an engineer
+       Auth: Required (JWT)
+       Roles: ADMIN, SUPERVISOR
+       Body: {
+         "assignedToId": "uuid-of-engineer"
+       }
+       Response: Task
+
+================================================================================
+4. FORMS MODULE (/forms)
+================================================================================
+
+GET    /forms/schema/:type
+       Description: Get form schema by type
+       Auth: Required (JWT)
+       Roles: All
+       Params: type = INSTALLATION | TROUBLESHOOT | EHS | RETRIEVAL | STORE_ISSUE
+       Response: FormSchema
+
+POST   /forms/submit
+       Description: Submit a completed form
+       Auth: Required (JWT)
+       Roles: All
+       Body: {
+         "taskId": "uuid",
+         "formType": "INSTALLATION",
+         "data": {
+           "siteName": "Site A",
+           "signalStrength": -45,
+           "cableLength": 100,
+           "checklist": {...}
+         },
+         "images": ["url1", "url2"],
+         "signatureUrl": "signature-url"
+       }
+       Response: Form
+
+GET    /forms/task/:taskId
+       Description: Get all forms for a specific task
+       Auth: Required (JWT)
+       Roles: All
+       Response: Form[]
+
+PATCH  /forms/:id/approve
+       Description: Approve or reject a form
+       Auth: Required (JWT)
+       Roles: SUPERVISOR, ADMIN
+       Body: {
+         "isApproved": true,
+         "comments": "Good work",
+         "supervisorSignature": "signature-url"
+       }
+       Response: Form
+
+================================================================================
+5. STORE/INVENTORY MODULE (/store)
+================================================================================
+
+POST   /store/inventory
+       Description: Add new inventory item
+       Auth: Required (JWT)
+       Roles: STORE_MANAGER, ADMIN
+       Body: {
+         "itemName": "Fiber Cable",
+         "serialNumber": "FC-12345",
+         "qrCode": "QR-12345",
+         "model": "SM-G8"
+       }
+       Response: Inventory
+
+GET    /store/inventory
+       Description: List all inventory items
+       Auth: Required (JWT)
+       Roles: All
+       Query Params:
+         - status: InventoryStatus (IN_STORE, ISSUED, DAMAGED, LOST, RETURNED)
+       Response: Inventory[]
+
+POST   /store/issue
+       Description: Issue equipment to an engineer
+       Auth: Required (JWT)
+       Roles: STORE_MANAGER, ADMIN
+       Body: {
+         "serialNumber": "FC-12345",
+         "engineerId": "uuid-of-engineer"
+       }
+       Response: Inventory
+
+PATCH  /store/return/:serialNumber
+       Description: Return equipment to store
+       Auth: Required (JWT)
+       Roles: STORE_MANAGER, ADMIN
+       Response: Inventory
+
+GET    /store/engineer/:engineerId
+       Description: Get all equipment issued to an engineer
+       Auth: Required (JWT)
+       Roles: All
+       Response: Inventory[]
+
+================================================================================
+6. FINANCE MODULE (/finance)
+================================================================================
+
+POST   /finance/payouts
+       Description: Create a new payout
+       Auth: Required (JWT)
+       Roles: FINANCE, ADMIN
+       Body: {
+         "engineerId": "uuid",
+         "taskId": "uuid",
+         "amount": 50000,
+         "comments": "Payment for installation"
+       }
+       Response: Payout
+
+GET    /finance/payouts
+       Description: List all payouts
+       Auth: Required (JWT)
+       Roles: FINANCE, ADMIN, SUPERVISOR
+       Query Params:
+         - status: PayoutStatus (PENDING, APPROVED, PAID, REJECTED)
+       Response: Payout[]
+
+PATCH  /finance/payouts/:id/approve
+       Description: Approve a payout
+       Auth: Required (JWT)
+       Roles: FINANCE, ADMIN
+       Body: {
+         "isApproved": true,
+         "comments": "Approved"
+       }
+       Response: Payout
+
+PATCH  /finance/payouts/:id/paid
+       Description: Mark payout as paid
+       Auth: Required (JWT)
+       Roles: FINANCE, ADMIN
+       Body: {
+         "transactionRef": "TXN-12345"
+       }
+       Response: Payout
+
+PATCH  /finance/payouts/:id/reject
+       Description: Reject a payout
+       Auth: Required (JWT)
+       Roles: FINANCE, ADMIN
+       Body: {
+         "reason": "Incomplete documentation"
+       }
+       Response: Payout
+
+POST   /finance/auto-calculate
+       Description: Auto-calculate payouts from approved tasks
+       Auth: Required (JWT)
+       Roles: FINANCE, ADMIN
+       Response: Payout[]
+
+GET    /finance/engineer/:engineerId/payouts
+       Description: Get all payouts for an engineer
+       Auth: Required (JWT)
+       Roles: All
+       Response: Payout[]
+
+GET    /finance/summary
+       Description: Get financial summary
+       Auth: Required (JWT)
+       Roles: FINANCE, ADMIN, SUPERVISOR
+       Query Params:
+         - startDate: ISO date string
+         - endDate: ISO date string
+       Response: {
+         "totalPayouts": number,
+         "totalPaid": number,
+         "pending": number,
+         "byEngineer": {...}
+       }
+
+================================================================================
+7. REPORTING MODULE (/reporting)
+================================================================================
+
+GET    /reporting/daily
+       Description: Get daily statistics
+       Auth: Required (JWT)
+       Roles: ADMIN, SUPERVISOR
+       Query Params:
+         - startDate: ISO date string
+         - endDate: ISO date string
+       Response: {
+         "total": number,
+         "completed": number,
+         "pending": number,
+         "completionRate": string
+       }
+
+GET    /reporting/weekly
+       Description: Get weekly engineer performance
+       Auth: Required (JWT)
+       Roles: ADMIN, SUPERVISOR
+       Response: {
+         "totalTasks": number,
+         "engineerStats": [...]
+       }
+
+GET    /reporting/monthly-finance
+       Description: Get monthly financial report
+       Auth: Required (JWT)
+       Roles: FINANCE, ADMIN
+       Response: {
+         "totalPayouts": number,
+         "totalPaid": number,
+         "pending": number,
+         "byEngineer": {...}
+       }
+
+================================================================================
+8. UPLOAD MODULE (/upload)
+================================================================================
+
+POST   /upload/image
+       Description: Upload a single image
+       Auth: Required (JWT)
+       Content-Type: multipart/form-data
+       Body: FormData with 'file' field
+       Response: { "url": "/uploads/filename.jpg" }
+
+POST   /upload/images
+       Description: Upload multiple images
+       Auth: Required (JWT)
+       Content-Type: multipart/form-data
+       Body: FormData with 'files' field (array)
+       Response: { "urls": ["/uploads/file1.jpg", ...] }
+
+POST   /upload/signature
+       Description: Upload signature image
+       Auth: Required (JWT)
+       Content-Type: multipart/form-data
+       Body: FormData with 'file' field
+       Response: { "url": "/uploads/signature.jpg" }
+
+================================================================================
+ENUMS & CONSTANTS
+================================================================================
+
+UserRole:
+  - ADMIN
+  - SUPERVISOR
+  - ENGINEER
+  - STORE_MANAGER
+  - FINANCE
+  - AUDITOR
+
+TaskType:
+  - INSTALLATION
+  - TROUBLESHOOT
+  - RETRIEVAL
+  - EHS
+
+TaskStatus:
+  - NEW
+  - ASSIGNED
+  - IN_PROGRESS
+  - SUBMITTED
+  - APPROVED
+  - PAID
+  - CLOSED
+  - REJECTED
+
+InventoryStatus:
+  - IN_STORE
+  - ISSUED
+  - DAMAGED
+  - LOST
+  - RETURNED
+
+PayoutStatus:
+  - PENDING
+  - APPROVED
+  - PAID
+  - REJECTED
+
+FormType:
+  - INSTALLATION
+  - TROUBLESHOOT
+  - EHS
+  - RETRIEVAL
+  - STORE_ISSUE
+
+================================================================================
+AUTHENTICATION
+================================================================================
+
+All protected endpoints require a JWT token in the Authorization header:
+  Authorization: Bearer <your-jwt-token>
+
+To get a token:
+  1. Register: POST /auth/register
+  2. Login: POST /auth/login
+  3. Use the returned accessToken in subsequent requests
+
+Token Expiry:
+  - Access Token: 15 minutes
+  - Refresh Token: 7 days
+
+================================================================================
+TESTING WITH CURL
+================================================================================
+
+# Register a new user
+curl -X POST http://localhost:3000/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "engineer@test.com",
+    "password": "password123",
+    "fullName": "Test Engineer",
+    "role": "ENGINEER"
+  }'
+
+# Login
+curl -X POST http://localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "engineer@test.com",
+    "password": "password123"
+  }'
+
+# Get tasks (with token)
+curl -X GET http://localhost:3000/tasks \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+
+# Create a task (ADMIN/SUPERVISOR only)
+curl -X POST http://localhost:3000/tasks \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Install Fiber",
+    "type": "INSTALLATION",
+    "description": "Install fiber at customer site"
+  }'
+
+================================================================================
+TOTAL ENDPOINTS: 31
+================================================================================
